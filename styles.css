@@ -5,3 +5,39 @@
 @media(max-width:1120px){main{margin:0 28px}.topbar{padding:0 28px}.observatory-layout{grid-template-columns:minmax(320px,1fr) 250px}.left-rail{display:none}.intro-coordinate{display:none}.stats-bar>div{padding:0 24px}.collection-grid{grid-template-columns:repeat(5,1fr)}.collection-heading h2{font-size:22px}.mini-art{height:118px}.mini-info{padding:12px 10px}.mini-info h3{font-size:10px}.mini-info small{font-size:7px}h1{font-size:39px}}
 @media(max-width:760px){main{margin:0 20px}.topbar{height:76px;padding:0 20px}.brand{font-size:18px;gap:9px;letter-spacing:2px}.brand-mark{font-size:34px}.brand small{font-size:7px;letter-spacing:2.2px}.topbar nav{gap:17px}.topbar nav>a{display:none}.nav-button{font-size:10px}.live-dot{display:none}.header-actions{gap:0}.intro{padding:33px 0 26px}.intro .eyebrow{font-size:7px;letter-spacing:1.7px}h1{font-size:30px;letter-spacing:1px;margin-top:16px}h1 em{display:block}.intro-copy{font-size:10px;letter-spacing:.3px;line-height:1.8;margin-top:10px}.stats-bar{padding:17px 0;margin-bottom:16px}.stats-bar>div{padding:0 12px;gap:0}.stat-icon{display:none}.small-label{font-size:8px;margin-bottom:9px;letter-spacing:.4px}.stats-bar strong{font-size:21px}.stats-bar small{font-size:10px}.observatory-layout{display:flex;flex-direction:column;gap:16px}.draw-panel{width:100%;padding:18px}.card-stage{height:335px}.celestial-card{width:210px;height:288px}.card-bottom h3{font-size:23px}.card-bottom .card-en{font-size:6px}.card-bottom{bottom:23px}.card-seal{bottom:96px}.orbit-one{width:310px;height:310px}.orbit-two,.orbit-three{width:370px;height:180px}.draw-topline{font-size:7px}.draw-topline>span:last-child{font-size:8px}.draw-actions{margin-top:17px}.draw-footer{font-size:8px;margin-top:16px}.right-rail{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px}.right-rail .panel{padding:16px}.upgrade-art{font-size:48px;margin:15px 0 12px}.upgrade-art span{top:13px}.upgrade-panel h3{font-size:14px;letter-spacing:.5px}.upgrade-panel p{font-size:8px}.upgrade-value{font-size:21px;gap:18px;margin:15px 0}.upgrade-button{font-size:9px;padding:0 9px}.upgrade-button span{font-size:9px}.panel-heading h2{font-size:11px}.tiny-tag{font-size:7px;padding:3px}.milestone{padding:20px 0 18px;gap:8px}.milestone strong{font-size:9px}.milestone small{font-size:7px;line-height:1.6}.milestone-icon{width:23px;height:23px;line-height:21px;font-size:11px}.odds-link{grid-column:1/-1;margin:0;font-size:8px}.odds-link span{display:inline;margin-left:10px}.collection-section{margin-top:36px}.collection-heading{gap:12px;align-items:end;margin-bottom:20px}.collection-heading .eyebrow{font-size:7px;letter-spacing:1.4px}.collection-heading h2{font-size:19px;line-height:1.7;max-width:240px;letter-spacing:.5px;margin-top:8px}.collection-heading h2 span{font-size:9px;display:block;margin-left:0;line-height:1.4;margin-top:4px}.filter-label{font-size:0;gap:0}select{font-size:9px;padding:8px 12px}.collection-grid{grid-template-columns:repeat(3,1fr);gap:10px}.mini-art{height:110px}.mini-art svg{height:218px;top:-28px}.mini-info>div{display:block}.mini-info h3{font-size:10px}.mini-info small{font-size:7px;display:block;margin-top:6px}.mini-info p{font-size:6px;letter-spacing:.3px;white-space:nowrap;overflow:hidden}.mini-count{font-size:7px;right:7px;top:8px}.mini-number{font-size:7px;left:7px;top:10px}footer{padding:22px 20px;flex-wrap:wrap;gap:13px}.footer-brand{font-size:11px}footer p{font-size:8px}footer>span{width:100%;font-size:8px}.batch-grid{grid-template-columns:repeat(5,1fr);gap:5px}.batch-card strong{font-size:8px}.batch-card>span{font-size:24px}dialog{padding:19px}.odds-table{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.lang-button{height:31px;min-width:48px;padding:0 11px;border:1px solid var(--border);border-radius:16px;background:transparent;color:#c4d1d7;font-size:11px;letter-spacing:1px;margin-right:12px}
+.lang-button:hover{border-color:#b3915977;color:var(--gold)}
+.brand>span>span{display:block}
+.footer-brand span[data-i18n="brand.name"]{font-size:inherit;margin:0;color:inherit;letter-spacing:inherit}
+.primary-button>span[data-i18n]{font-size:inherit;margin:0;vertical-align:baseline;line-height:inherit}
+.secondary-button small{font-size:7px;border:1px solid #4a5f6d77;border-radius:3px;padding:3px;margin-left:9px;vertical-align:middle;letter-spacing:.8px;color:#8fa5ae}
+.odds-link span:first-child{display:inline;margin:0;color:inherit;font-size:inherit}
+.odds-link span+span{display:block}
+.collection-heading h2 span[data-i18n]{font:inherit;color:inherit;letter-spacing:inherit;margin:0;display:inline}
+.achievements-link{display:block;width:100%;margin-top:6px;padding:9px 0 2px;background:none;border-top:1px solid #24354277;color:#a5b7c1;font-size:9px;letter-spacing:.6px;text-align:left}
+.achievements-link:hover{color:var(--gold)}
+.achievement-list .milestone{padding:14px 0}
+.achievement-list .milestone>div{flex:1}
+.achievement-list .milestone strong{font-size:12px}
+.achievement-list .milestone small{font-size:10px}
+.achievement-list .milestone .check{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.achievement-list time{font-size:9px;color:#6f8b9d}
+.achievement-bar{display:block;height:2px;background:#1d3241;border-radius:2px;margin-top:9px;overflow:hidden}
+.achievement-bar i{display:block;height:100%;background:linear-gradient(90deg,#a88f61,var(--gold))}
+.dialog-subtitle{font-family:var(--serif);font-size:17px;font-weight:400;color:var(--gold);letter-spacing:1px;margin:22px 0 4px}
+.odds-scroll{overflow-x:auto}
+.odds-table td.odds-up{color:#9fd8b8}
+kbd{font:inherit;font-size:.85em;border:1px solid #3b5160;border-radius:3px;padding:0 4px;margin:0 2px;color:#d5dfe3}
+.batch-rare{box-shadow:0 0 18px color-mix(in srgb,var(--tier),transparent 70%)}
+.burst-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.card-stage:before{content:'';position:absolute;left:50%;top:50%;width:min(440px,100%);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.6);background:radial-gradient(circle,color-mix(in srgb,var(--glow-color,#7aabff),transparent 45%) 0,color-mix(in srgb,var(--glow-color,#7aabff),transparent 85%) 38%,transparent 68%);opacity:0;pointer-events:none;z-index:0}
+.card-stage.glow-pulse:before{animation:glow-pulse 1.5s ease-out var(--glow-repeat,1)}
+.card-stage.glow-pulse .celestial-card{box-shadow:0 14px 45px #0006,0 0 calc(30px + 50px * var(--glow-strength,.4)) color-mix(in srgb,var(--glow-color),transparent 55%)}
+@keyframes glow-pulse{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}25%{opacity:var(--glow-strength,.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+html[lang=en] .card-bottom h3{font-size:21px;letter-spacing:1px;line-height:1.15}
+html[lang=en] .card-bottom .card-en{font-size:10px;letter-spacing:3px}
+html[lang=en] .mini-info p{letter-spacing:1px}
+@media(max-width:1360px){.secondary-button small{display:none}}
+@media(max-width:760px){.lang-button{height:29px;min-width:42px;padding:0 9px;font-size:10px;margin-right:8px}.achievements-link{font-size:8px}html[lang=en] .card-bottom h3{font-size:19px}.odds-link span+span{display:inline}.odds-table th,.odds-table td{padding:10px 3px}.topbar nav .active{display:none}.brand,.nav-button{white-space:nowrap}html[lang=en] .brand{letter-spacing:1px;font-size:17px}.dialog-subtitle{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.card-stage.glow-pulse:before{opacity:calc(var(--glow-strength,.4) * .6)}}
+@media(max-width:480px){.odds-table .odds-next{display:none}}

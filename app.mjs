@@ -1,17 +1,26 @@
-import { CARDS, TIERS, SAVE_KEY, MAX_LEVEL, freshState, restoreState, probabilities, luck, upgradeCost, upgrade, draw } from './model.mjs';
+import { CARDS, TIERS, SAVE_KEY, MAX_LEVEL, PITY_LIMIT, freshState, restoreState, serializeState, probabilities, luck, upgradeCost, upgrade, drawBatch, ownedCount, achievementProgress, checkAchievements } from './model.mjs';
+import { translate, cardName, cardSubtitle, cardLore, tierName } from './i18n.mjs';
 
 const element = id => document.getElementById(id);
-const numberFormat = new Intl.NumberFormat('zh-CN');
 let state;
 let storageAvailable = true;
 try { state = restoreState(localStorage.getItem(SAVE_KEY)); } catch { state = freshState(); storageAvailable = false; }
+let numberFormat;
 let busy = false;
 let automatic = false;
 let autoTimer;
 let audioContext;
 let toastTimer;
+let burstFrame;
 let artCounter = 0;
+let discoveryKey = 'draw.waiting';
+let renderResult = () => t(state.last ? 'draw.restored' : 'draw.prompt');
+let renderDialog = null;
 const dialog = element('info-dialog');
+const t = (key, values) => translate(state.lang, key, values);
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const name = card => cardName(card, state.lang);
+const tierLabel = index => tierName(TIERS[index], state.lang);
 
 function art(card) {
   artCounter += 1;
@@ -50,12 +59,13 @@ function formatPercent(chance) {
 }
 function hero(card) {
   const tier = TIERS[card.tier];
-  return `<article class="celestial-card" style="--tier:${tier.color}" aria-label="${card.name}，${tier.name}"><div class="card-art">${art(card)}</div><div class="card-top"><span>NO. ${String(CARDS.indexOf(card) + 1).padStart(3,'0')}</span><span>${tier.name} · ${tier.id.toUpperCase()}</span></div><span class="card-seal">✧</span><div class="card-bottom"><h3>${card.name}</h3><p class="card-en">${card.en}</p><p class="card-odds">基础概率 ${formatPercent(baseCardChance(card))}</p></div></article>`;
+  const tierTag = state.lang === 'zh' ? `${tier.name} · ${tier.id.toUpperCase()}` : tier.nameEn.toUpperCase();
+  return `<article class="celestial-card" style="--tier:${tier.color}" aria-label="${name(card)}, ${tierLabel(card.tier)}"><div class="card-art">${art(card)}</div><div class="card-top"><span>NO. ${String(CARDS.indexOf(card) + 1).padStart(3,'0')}</span><span>${tierTag}</span></div><span class="card-seal">✧</span><div class="card-bottom"><h3>${name(card)}</h3><p class="card-en" lang="${state.lang === 'zh' ? 'en' : 'zh-CN'}">${cardSubtitle(card, state.lang)}</p><p class="card-odds">${t('card.baseOdds', { chance: formatPercent(baseCardChance(card)) })}</p></div></article>`;
 }
 function persist() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); storageAvailable = true; }
+  try { localStorage.setItem(SAVE_KEY, serializeState(state)); storageAvailable = true; }
   catch { storageAvailable = false; }
-  element('save-status').textContent = storageAvailable ? '进度自动保存在此浏览器' : '浏览器存储不可用 · 本次进度仅保留至关闭页面';
+  element('save-status').textContent = t(storageAvailable ? 'save.ok' : 'save.fail');
 }
 function notify(message) {
   element('toast').textContent = message;
@@ -63,8 +73,19 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => element('toast').classList.remove('visible'), 3200);
 }
+function unlockAchievements() {
+  const unlocked = checkAchievements(state);
+  if (unlocked.length) notify(t('achievements.unlocked', { name: unlocked.map(item => t(`ach.${item.id}`)).join(' · ') }));
+  return unlocked;
+}
+function achievementRow(item, detailed = false) {
+  const progress = item.goal > 1 ? ` · ${numberFormat.format(item.value)} / ${numberFormat.format(item.goal)}` : '';
+  const date = detailed && item.unlocked ? `<time>${new Date(state.achievements[item.id]).toLocaleDateString(state.lang === 'zh' ? 'zh-CN' : 'en-US')}</time>` : '';
+  const bar = detailed ? `<span class="achievement-bar"><i style="width:${item.value / item.goal * 100}%"></i></span>` : '';
+  return `<div class="milestone ${item.unlocked ? 'completed' : ''}" data-achievement="${item.id}"><span class="milestone-icon">${item.symbol}</span><div><strong>${t(`ach.${item.id}`)}</strong><small>${t(`ach.${item.id}.desc`)}${progress}</small>${bar}</div>${item.unlocked ? `<span class="check">✓${date}</span>` : ''}</div>`;
+}
 function renderStats() {
-  const owned = Object.keys(state.collection).length;
+  const owned = ownedCount(state);
   element('total-count').textContent = numberFormat.format(state.total);
   element('discovered-count').textContent = owned;
   element('dust-count').textContent = numberFormat.format(state.dust);
@@ -74,32 +95,55 @@ function renderStats() {
   element('next-luck').textContent = state.level >= MAX_LEVEL ? 'MAX' : `${luck(state.level + 1).toFixed(1)}×`;
   element('upgrade-cost').textContent = state.level >= MAX_LEVEL ? 'MAX' : numberFormat.format(upgradeCost(state.level));
   element('upgrade-button').disabled = busy || state.level >= MAX_LEVEL || state.dust < upgradeCost(state.level);
-  element('upgrade-note').textContent = state.level >= MAX_LEVEL ? '观测仪已达到最高等级' : '重复天体会转化为额外星尘';
+  element('upgrade-note').textContent = t(state.level >= MAX_LEVEL ? 'upgrade.max' : 'upgrade.note');
   element('pity-count').textContent = state.pity;
-  element('pity-fill').style.width = `${state.pity / 30 * 100}%`;
+  element('pity-fill').style.width = `${state.pity / PITY_LIMIT * 100}%`;
   element('collection-counter').textContent = `${owned} / ${CARDS.length}`;
   element('history-list').innerHTML = state.history.length ? state.history.map(id => {
     const card = CARDS.find(entry => entry.id === id);
-    return `<li style="--tier:${TIERS[card.tier].color}"><span class="history-dot"></span><span>${card.name}</span><small>${TIERS[card.tier].name}</small></li>`;
-  }).join('') : '<li class="history-empty">第一段故事，<br>从一次观测开始。</li>';
-  const milestones = [
-    { title: '第一次仰望', description: '完成你的首次观测', done: state.total > 0, symbol: '✧' },
-    { title: '星海旅人', description: `发现 8 种不同天体 · ${Math.min(owned, 8)} / 8`, done: owned >= 8, symbol: '⌁' },
-    { title: '追光者', description: `完成 100 次观测 · ${Math.min(state.total, 100)} / 100`, done: state.total >= 100, symbol: '⟡' },
-  ];
-  element('milestones').innerHTML = milestones.map(item => `<div class="milestone ${item.done ? 'completed' : ''}"><span class="milestone-icon">${item.symbol}</span><div><strong>${item.title}</strong><small>${item.description}</small></div>${item.done ? '<span class="check">✓</span>' : ''}</div>`).join('');
+    return `<li style="--tier:${TIERS[card.tier].color}"><span class="history-dot"></span><span>${name(card)}</span><small>${tierLabel(card.tier)}</small></li>`;
+  }).join('') : `<li class="history-empty">${t('history.empty')}</li>`;
+  const achievements = achievementProgress(state);
+  const unlockedCount = achievements.filter(item => item.unlocked).length;
+  const locked = achievements.filter(item => !item.unlocked);
+  const featured = [...locked, ...achievements.filter(item => item.unlocked).reverse()].slice(0, 4);
+  element('achievement-count').textContent = `${unlockedCount} / ${achievements.length}`;
+  element('milestones').innerHTML = achievements.filter(item => featured.includes(item)).map(item => achievementRow(item)).join('');
   element('sound-button').classList.toggle('sound-on', state.sound);
-  element('sound-button').setAttribute('aria-label', state.sound ? '关闭声音' : '开启声音');
-  element('sound-button').title = state.sound ? '关闭声音' : '开启声音';
+  element('sound-button').setAttribute('aria-label', t(state.sound ? 'sound.off' : 'sound.on'));
+  element('sound-button').title = t(state.sound ? 'sound.off' : 'sound.on');
 }
 function renderCollection() {
   const filter = element('collection-filter').value;
   const visible = CARDS.filter(card => filter === 'all' || (filter === 'owned' && state.collection[card.id]) || (filter === 'missing' && !state.collection[card.id]) || (filter === 'rare' && card.tier >= 2));
   element('collection-grid').innerHTML = visible.map(card => {
     const owned = state.collection[card.id] || 0;
-    return `<button class="collection-item ${owned ? '' : 'locked'}" data-card="${card.id}" style="--tier:${TIERS[card.tier].color}" aria-label="${card.name}，${owned ? `已发现 ${owned} 张` : '尚未发现'}，查看详情"><div class="mini-art">${art(card)}<span class="mini-number">${String(CARDS.indexOf(card) + 1).padStart(3,'0')}</span>${owned ? `<span class="mini-count">× ${numberFormat.format(owned)}</span>` : '<span class="undiscovered-overlay">◇</span>'}</div><div class="mini-info"><div><h3>${card.name}</h3><small>${TIERS[card.tier].name}</small></div><p>${owned ? card.en : 'AWAITING DISCOVERY'}</p></div></button>`;
+    const status = owned ? t('collection.ownedCount', { count: numberFormat.format(owned) }) : t('collection.notOwned');
+    return `<button class="collection-item ${owned ? '' : 'locked'}" data-card="${card.id}" style="--tier:${TIERS[card.tier].color}" aria-label="${t('collection.aria', { name: name(card), status })}"><div class="mini-art">${art(card)}<span class="mini-number">${String(CARDS.indexOf(card) + 1).padStart(3,'0')}</span>${owned ? `<span class="mini-count">× ${numberFormat.format(owned)}</span>` : '<span class="undiscovered-overlay">◇</span>'}</div><div class="mini-info"><div><h3>${name(card)}</h3><small>${tierLabel(card.tier)}</small></div><p>${owned ? cardSubtitle(card, state.lang) : t('collection.awaiting')}</p></div></button>`;
   }).join('');
   element('empty-collection').hidden = visible.length > 0;
+}
+function renderDiscovery() {
+  element('discovery-state').innerHTML = discoveryKey === 'draw.waiting' ? `<i class="status-dot"></i> ${t(discoveryKey)}` : t(discoveryKey);
+}
+function applyLanguage() {
+  numberFormat = new Intl.NumberFormat(state.lang === 'zh' ? 'zh-CN' : 'en-US');
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('meta.title');
+  document.querySelector('meta[name="description"]').setAttribute('content', t('meta.description'));
+  document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(node => { node.innerHTML = t(node.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(node => node.setAttribute('aria-label', t(node.dataset.i18nAria)));
+  document.querySelectorAll('[data-i18n-title]').forEach(node => { node.title = t(node.dataset.i18nTitle); });
+  element('lang-button').lang = state.lang === 'zh' ? 'en' : 'zh-CN';
+  element('auto-label').textContent = t(automatic ? 'auto.stop' : 'auto.start');
+  element('hero-card').innerHTML = hero(CARDS.find(card => card.id === state.last) || CARDS.find(card => card.id === 'ring'));
+  element('result-message').innerHTML = renderResult();
+  renderDiscovery();
+  renderStats();
+  renderCollection();
+  persist();
+  if (dialog.open && renderDialog) element('dialog-content').innerHTML = renderDialog();
 }
 function sound(tier = 0) {
   if (!state.sound) return;
@@ -121,7 +165,79 @@ function sound(tier = 0) {
       oscillator.start(start);
       oscillator.stop(start + .65);
     });
-  } catch { state.sound = false; renderStats(); persist(); notify('此浏览器暂不支持音效'); }
+  } catch { state.sound = false; renderStats(); persist(); notify(t('sound.unsupported')); }
+}
+function celebrate(tierIndex) {
+  const stage = element('card-stage');
+  const canvas = element('burst-canvas');
+  const context = canvas.getContext('2d');
+  cancelAnimationFrame(burstFrame);
+  context?.clearRect(0, 0, canvas.width, canvas.height);
+  stage.classList.remove('glow-pulse');
+  if (tierIndex < 2) return;
+  const intensity = (tierIndex - 1) / (TIERS.length - 2);
+  stage.style.setProperty('--glow-color', TIERS[tierIndex].color);
+  stage.style.setProperty('--glow-strength', (.25 + intensity * .5).toFixed(2));
+  stage.style.setProperty('--glow-repeat', String(tierIndex >= 5 ? 3 : tierIndex >= 3 ? 2 : 1));
+  void stage.offsetWidth;
+  stage.classList.add('glow-pulse');
+  if (reducedMotion() || !context) return;
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const { width, height } = stage.getBoundingClientRect();
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const palette = [TIERS[tierIndex].color, TIERS[tierIndex].color, '#ffe8b8', '#ffffff'];
+  const count = Math.round(24 + intensity * 150);
+  const speedScale = .8 + intensity * .9;
+  const particles = Array.from({ length: count }, (_, index) => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (1.5 + Math.random() * 4.5) * speedScale;
+    return { x: width / 2, y: height / 2, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, size: 1 + Math.random() * (2 + intensity * 2.5), life: 0, max: 45 + Math.random() * (40 + intensity * 40), delay: index % 3 === 0 && tierIndex >= 4 ? 12 : 0, star: Math.random() < .45, spin: Math.random() * Math.PI, color: palette[index % palette.length] };
+  });
+  const rings = tierIndex >= 3 ? Math.min(3, tierIndex - 2) : 0;
+  let frame = 0;
+  let previous = performance.now();
+  const drawStar = (x, y, size, rotation) => {
+    context.save(); context.translate(x, y); context.rotate(rotation); context.beginPath();
+    for (let point = 0; point < 8; point += 1) { const radius = point % 2 ? size * .35 : size * 1.8; const angle = point * Math.PI / 4; context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius); }
+    context.closePath(); context.fill(); context.restore();
+  };
+  const step = now => {
+    const delta = Math.min(3, (now - previous) / 16.67);
+    previous = now;
+    frame += delta;
+    context.clearRect(0, 0, width, height);
+    context.globalCompositeOperation = 'lighter';
+    for (let ring = 0; ring < rings; ring += 1) {
+      const progress = (frame - ring * 10) / 55;
+      if (progress <= 0 || progress >= 1) continue;
+      context.strokeStyle = TIERS[tierIndex].color;
+      context.globalAlpha = (1 - progress) * .55;
+      context.lineWidth = 2 * (1 - progress) + .5;
+      context.beginPath(); context.arc(width / 2, height / 2, 40 + progress * Math.max(width, height) * .55, 0, Math.PI * 2); context.stroke();
+    }
+    let alive = false;
+    for (const particle of particles) {
+      if (frame < particle.delay) { alive = true; continue; }
+      particle.life += delta;
+      if (particle.life >= particle.max) continue;
+      alive = true;
+      const drag = Math.pow(.965, delta);
+      particle.vx *= drag; particle.vy = particle.vy * drag + .03 * delta;
+      particle.x += particle.vx * delta; particle.y += particle.vy * delta;
+      particle.spin += .05 * delta;
+      context.globalAlpha = Math.max(0, 1 - particle.life / particle.max);
+      context.fillStyle = particle.color;
+      if (particle.star) drawStar(particle.x, particle.y, particle.size, particle.spin);
+      else { context.beginPath(); context.arc(particle.x, particle.y, particle.size * .7, 0, Math.PI * 2); context.fill(); }
+    }
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
+    if (alive || frame < rings * 10 + 55) burstFrame = requestAnimationFrame(step);
+    else context.clearRect(0, 0, width, height);
+  };
+  burstFrame = requestAnimationFrame(step);
 }
 function setBusy(value) {
   busy = value;
@@ -133,86 +249,112 @@ function setAutomatic(value) {
   automatic = value;
   clearTimeout(autoTimer);
   element('auto-button').setAttribute('aria-pressed', String(value));
-  element('auto-button').innerHTML = `<span class="toggle"><i></i></span>${value ? '停止自动观测' : '自动观测'}`;
+  element('auto-label').textContent = t(value ? 'auto.stop' : 'auto.start');
   setBusy(busy);
   if (value && !busy) performDraw(1);
 }
-function showDialog(content) {
+function showDialog(render) {
   setAutomatic(false);
-  element('dialog-content').innerHTML = content;
+  renderDialog = render;
+  element('dialog-content').innerHTML = render();
   if (!dialog.open) dialog.showModal();
 }
 async function performDraw(count) {
   if (busy || dialog.open || document.hidden) return;
   setBusy(true);
-  const results = Array.from({ length: count }, () => draw(state));
+  const results = drawBatch(state, count);
   const featured = results.reduce((best, result) => result.card.tier > best.card.tier ? result : best);
   state.last = featured.card.id;
   persist();
-  element('discovery-state').textContent = '✧ 正在接收星光';
+  discoveryKey = 'draw.receiving';
+  renderDiscovery();
   element('hero-card').innerHTML = hero(featured.card);
   element('card-stage').classList.remove('revealing');
   void element('card-stage').offsetWidth;
   element('card-stage').classList.add('revealing');
+  celebrate(featured.card.tier);
   sound(featured.card.tier);
-  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 30 : 650;
+  const delay = reducedMotion() ? 30 : 650;
   await new Promise(resolve => setTimeout(resolve, delay));
+  unlockAchievements();
+  persist();
   renderStats();
   renderCollection();
   const earned = results.reduce((sum, result) => sum + result.earned, 0);
-  element('discovery-state').textContent = '✧ 信号已归档';
-  element('result-message').innerHTML = count === 1 ? `${featured.isNew ? '<strong>新发现</strong>' : '再次相遇'} · ${featured.card.name} <span>＋${earned} 星尘</span>${featured.guaranteed ? ' · 保底已触发' : ''}` : `十次观测完成 · <strong>${results.filter(result=>result.isNew).length} 种新发现</strong> · ＋${earned} 星尘`;
+  const fresh = results.filter(result => result.isNew).length;
+  discoveryKey = 'draw.archived';
+  renderDiscovery();
+  renderResult = count === 1
+    ? () => `${t(featured.isNew ? 'result.new' : 'result.again')} · ${name(featured.card)} <span>${t('result.dust', { dust: numberFormat.format(earned) })}</span>${featured.guaranteed ? t('result.pity') : ''}`
+    : () => t('result.ten', { count: fresh, dust: numberFormat.format(earned) });
+  element('result-message').innerHTML = renderResult();
   setBusy(false);
   if (count === 10) {
-    showDialog(`<h2>这一次，群星为你而来。</h2><p>10 次观测 · ${results.filter(result=>result.isNew).length} 种新发现 · 获得 ${earned} 星尘</p><div class="batch-grid">${results.map(result=>`<div class="batch-card" style="--tier:${TIERS[result.card.tier].color}">${result.isNew ? '<b>NEW</b>' : ''}<span>✧</span><strong>${result.card.name}</strong><small>${TIERS[result.card.tier].name}</small></div>`).join('')}</div><p>所有天体已收入星图。重复天体获得对应星尘，可用于调谐观测仪。</p>`);
+    showDialog(() => `<h2>${t('ten.title')}</h2><p>${t('ten.summary', { count: fresh, dust: numberFormat.format(earned) })}</p><div class="batch-grid">${results.map(result => `<div class="batch-card ${result.card.tier >= 2 ? 'batch-rare' : ''}" style="--tier:${TIERS[result.card.tier].color}">${result.isNew ? '<b>NEW</b>' : ''}<span>✧</span><strong>${name(result.card)}</strong><small>${tierLabel(result.card.tier)}</small></div>`).join('')}</div><p>${t('ten.footer')}</p>`);
   }
   if (automatic) autoTimer = setTimeout(() => performDraw(1), 700);
 }
-function showOdds() {
+function oddsTable() {
   const normal = probabilities(state.level);
   const guaranteed = probabilities(state.level, true);
-  showDialog(`<h2>每一种可能，都有答案。</h2><p>当前幸运倍率 <strong>${luck(state.level).toFixed(1)}×</strong>。以下为各稀有度总概率，同档天体等概率。幸运只增加稀有及以上权重，再对整个卡池归一化。</p><table class="odds-table"><thead><tr><th>稀有度 / 张数</th><th>当前单抽概率</th><th>保底抽概率</th></tr></thead><tbody>${TIERS.map((tier,index)=>`<tr><td style="color:${tier.color}">${tier.name} <small>/ ${CARDS.filter(card=>card.tier===index).length}</small></td><td>${formatPercent(normal[index])}</td><td>${formatPercent(guaranteed[index])}</td></tr>`).join('')}</tbody></table><p>连续 29 抽未获得稀有及以上天体，第 30 抽只从稀有及以上卡池按相对权重抽取；提前抽中则重置计数。单抽、十连、自动观测使用相同规则。</p><p>「第一束光」基础单抽概率为 0.00000001%（百亿分之一）。幸运升级与保底会改变实际概率，以本表为准。每次新发现获得 1 星尘，重复卡按微光至唯一分别获得 3 / 8 / 25 / 90 / 400 / 1,800 / 100,000 星尘。</p>`);
+  const next = state.level < MAX_LEVEL ? probabilities(state.level + 1) : null;
+  return `<div class="odds-scroll"><table class="odds-table"><thead><tr><th>${t('odds.tier')}</th><th>${t('odds.current')}</th>${next ? `<th class="odds-next">${t('odds.next', { luck: luck(state.level + 1).toFixed(1) })}</th>` : ''}<th>${t('odds.pity')}</th></tr></thead><tbody>${TIERS.map((tier, index) => `<tr><td style="color:${tier.color}">${tierLabel(index)} <small>/ ${CARDS.filter(card => card.tier === index).length}</small></td><td>${formatPercent(normal[index])}</td>${next ? `<td class="odds-next${next[index] > normal[index] ? ' odds-up' : ''}">${formatPercent(next[index])}</td>` : ''}<td>${formatPercent(guaranteed[index])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function oddsIntro() { return `<p>${t('odds.intro', { luck: luck(state.level).toFixed(1), level: state.level })}</p>`; }
+function showOdds() {
+  showDialog(() => `<h2>${t('odds.title')}</h2>${oddsIntro()}${oddsTable()}<p>${t('odds.rules')}</p><p>${t('odds.origin')}</p>`);
 }
 function showGuide() {
-  showDialog('<h2>致第一次仰望的你。</h2><p>欢迎来到星隙档案。一款关于偶然、收集与星空的原创小小实验。全部观测免费，没有购买、充值或真实货币奖励。</p><ol class="guide-list"><li><strong>观测星空</strong>：点击「观测一次」或按空格键接收天体。「连续观测」一次抽取十张；自动观测可随时停止，切到后台会自动暂停。</li><li><strong>积攒星尘</strong>：新天体进入收藏，重复天体仍保留张数，并产出星尘。调谐观测仪可提升稀有卡权重，最多 10 级。</li><li><strong>收集星图</strong>：共 15 种原创天体、7 档稀有度。点击任意收藏查看故事与当前概率。</li><li><strong>等待奇迹</strong>：连续 29 抽未出稀有，第 30 抽必出稀有及以上。终极天体「第一束光」基础概率为百亿分之一。</li></ol><p>进度自动保存在当前浏览器的本地存储中；清理浏览器数据会删除进度。无账号、无服务器存档。画面中的宇宙气象为氛围展示，不影响概率。</p>');
+  showDialog(() => `<h2>${t('guide.title')}</h2><p>${t('guide.intro')}</p><ol class="guide-list">${[1, 2, 3, 4].map(step => `<li>${t(`guide.step${step}`)}</li>`).join('')}</ol><h3 class="dialog-subtitle">${t('guide.oddsTitle')}</h3>${oddsIntro()}${oddsTable()}<p>${t('odds.rules')}</p><p>${t('guide.footer')}</p>`);
+}
+function showAchievements() {
+  showDialog(() => {
+    const achievements = achievementProgress(state);
+    return `<h2>${t('achievements.modal')}</h2><p>${t('achievements.summary', { done: achievements.filter(item => item.unlocked).length, total: achievements.length })}</p><div class="achievement-list">${achievements.map(item => achievementRow(item, true)).join('')}</div>`;
+  });
 }
 
-element('draw-button').addEventListener('click', () => performDraw(1));
-element('ten-button').addEventListener('click', () => performDraw(10));
-element('auto-button').addEventListener('click', () => setAutomatic(!automatic));
+const releaseFocus = event => { if (event.detail > 0) event.currentTarget.blur(); };
+element('draw-button').addEventListener('click', event => { releaseFocus(event); performDraw(1); });
+element('ten-button').addEventListener('click', event => { releaseFocus(event); performDraw(10); });
+element('auto-button').addEventListener('click', event => { releaseFocus(event); setAutomatic(!automatic); });
 element('upgrade-button').addEventListener('click', () => {
   if (busy || !upgrade(state)) return;
+  const unlocked = checkAchievements(state);
   persist();
   renderStats();
-  notify(`调谐完成 · 幸运权重提升至 ${luck(state.level).toFixed(1)}×`);
+  notify([t('upgrade.done', { luck: luck(state.level).toFixed(1) }), ...unlocked.map(item => t('achievements.unlocked', { name: t(`ach.${item.id}`) }))].join(' · '));
   sound(2);
 });
+element('lang-button').addEventListener('click', () => { state.lang = state.lang === 'zh' ? 'en' : 'zh'; applyLanguage(); });
 element('sound-button').addEventListener('click', () => { state.sound = !state.sound; persist(); renderStats(); if (state.sound) sound(0); });
 element('collection-filter').addEventListener('change', renderCollection);
 element('rules-button').addEventListener('click', showGuide);
 element('odds-button').addEventListener('click', showOdds);
+element('achievements-button').addEventListener('click', showAchievements);
 element('close-dialog').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => { renderDialog = null; });
 dialog.addEventListener('click', event => { if (event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close(); } });
 element('collection-grid').addEventListener('click', event => {
   const button = event.target.closest('[data-card]');
   if (!button) return;
   const card = CARDS.find(entry => entry.id === button.dataset.card);
   const cardCount = CARDS.filter(entry => entry.tier === card.tier).length;
-  const chance = probabilities(state.level)[card.tier] / cardCount;
-  showDialog(`<h2>${card.name}</h2><div class="detail-art">${art(card)}</div><p class="lore">${card.lore}</p><p class="detail-meta">${card.en} · ${TIERS[card.tier].name}<br>${state.collection[card.id] ? `已发现 ${numberFormat.format(state.collection[card.id])} 张` : '尚未发现 · 等待与你相遇'}<br>当前普通抽取概率 ${formatPercent(chance)} · 重复获得 ${numberFormat.format(TIERS[card.tier].dust)} 星尘</p>`);
+  showDialog(() => {
+    const chance = probabilities(state.level)[card.tier] / cardCount;
+    const owned = state.collection[card.id];
+    return `<h2>${name(card)}</h2><div class="detail-art">${art(card)}</div><p class="lore">${cardLore(card, state.lang)}</p><p class="detail-meta">${cardSubtitle(card, state.lang)} · ${tierLabel(card.tier)}<br>${owned ? t('detail.owned', { count: numberFormat.format(owned) }) : t('detail.missing')}<br>${t('detail.chance', { chance: formatPercent(chance), dust: numberFormat.format(TIERS[card.tier].dust) })}</p>`;
+  });
 });
 document.addEventListener('keydown', event => {
-  if (event.code !== 'Space' || event.repeat || dialog.open || automatic || ['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(document.activeElement?.tagName)) return;
+  const hotkeys = { Space: 1, Enter: 10, NumpadEnter: 10 };
+  const count = hotkeys[event.code];
+  if (!count || event.repeat || event.altKey || event.ctrlKey || event.metaKey || dialog.open || automatic || ['INPUT','TEXTAREA','SELECT','BUTTON','A','SUMMARY'].includes(document.activeElement?.tagName)) return;
   event.preventDefault();
-  performDraw(1);
+  performDraw(count);
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && automatic) { setAutomatic(false); notify('自动观测已暂停'); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && automatic) { setAutomatic(false); notify(t('auto.paused')); } });
 window.addEventListener('pagehide', () => { setAutomatic(false); persist(); });
-element('hero-card').innerHTML = hero(CARDS.find(card => card.id === state.last) || CARDS.find(card => card.id === 'ring'));
-if (state.last) {
-  element('discovery-state').textContent = '✧ 欢迎回到观测站';
-  element('result-message').textContent = '你的星图已恢复。下一段故事，继续写。';
-}
-renderStats();
-renderCollection();
-persist();
+if (state.last) discoveryKey = 'draw.welcome';
+checkAchievements(state);
+applyLanguage();
