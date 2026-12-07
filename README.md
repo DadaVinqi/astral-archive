@@ -1,5 +1,7 @@
 # 星隙档案 · Astral Archive
 
+A free, original, zero-dependency cosmic gacha card game. English by default with a one-click 中文 toggle in the top bar. Controls: <kbd>Space</kbd> single observation, <kbd>Enter</kbd> 10x observation. Run tests with `node --test` (Node 18+).
+
 由 DadaVinqi Studio 发布的原创免费宇宙抽卡网页游戏。观测星空，收集 15 种天体，积攒星尘并升级幸运。所有卡面由内置 SVG 原创绘制，无外部素材或运行依赖。
 
 ## 运行与发布
@@ -14,8 +16,10 @@ python3 -m http.server 8080
 
 ## 玩法
 
-- 无限免费单抽、十连；空格快捷观测；可停止的自动观测，页面隐藏时自动暂停。
-- 15 种天体、7 个稀有度，收藏筛选、天体故事和探索里程碑。
+- 英文 / 中文一键切换（默认英文），语言偏好保存在本地存档中。
+- 无限免费单抽、十连；空格单抽、Enter 十连；稀有及以上卡触发按稀有度增强的星爆粒子与光晕；可停止的自动观测，页面隐藏时自动暂停。
+- 15 种天体、7 个稀有度，收藏筛选、天体故事和 7 项探索成就（随存档持久化）。
+- 观测指南与概率详情弹窗按当前幸运倍率实时计算掉率，并展示下一级幸运的对比。
 - 每种天体首次发现奖励 1 星尘；重复卡奖励对应稀有度星尘。
 - 星尘用于升级幸运，最多 10 级。无付费机制、真实货币奖励或账号要求。
 - localStorage 自动存档，存档损坏时安全恢复；存储不可用时明确提示。
@@ -39,6 +43,8 @@ python3 -m http.server 8080
 
 - `model.mjs`：概率、保底、星尘、升级和安全存档恢复。
 - `app.mjs`：游戏交互、原创程序卡面、音效和收藏。
+- `i18n.mjs`：英文 / 中文界面文案与翻译工具。
 - `styles.css`：响应式布局、动画、减少动态效果支持。
+- `tests/model.test.mjs`：`node --test` 单元测试，覆盖稀有度权重、30 抽保底、幸运升级、成就解锁与存档序列化。
 
 本项目为独立原创演示作品，不使用其他游戏名称、美术或资源。

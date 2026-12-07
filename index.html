@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07131e">
-  <meta name="description" content="星隙档案 Astral Archive — 一款免费原创宇宙抽卡游戏。观测群星，收集十五种天体，点亮属于你的星图。">
-  <title>星隙档案 · Astral Archive</title>
+  <meta name="description" content="Astral Archive — a free, original cosmic card-collecting game. Observe the stars, collect fifteen celestials, and light up your own star map.">
+  <title>Astral Archive · Free Cosmic Card Collector</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1b2b'/%3E%3Cpath d='M32 7L38 26L57 32L38 38L32 57L26 38L7 32L26 26Z' fill='%23eac486'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
@@ -13,48 +13,48 @@
 <body>
   <div class="ambient" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="星隙档案首页"><span class="brand-mark">✧</span><span>星隙档案<small>ASTRAL ARCHIVE</small></span></a>
-    <nav aria-label="主导航"><a class="active" href="#observatory">观测台</a><a href="#collection">星图收藏</a><button class="nav-button" id="rules-button">观测指南 ↗</button></nav>
-    <div class="header-actions"><span class="live-dot">本地观测站</span><button id="sound-button" class="icon-button" aria-label="开启声音" title="开启声音">♫<span class="sound-slash"></span></button></div>
+    <a class="brand" href="#" data-i18n-aria="brand.home" aria-label="Astral Archive home"><span class="brand-mark">✧</span><span><span data-i18n="brand.name">Astral Archive</span><small data-i18n="brand.sub">星隙档案</small></span></a>
+    <nav data-i18n-aria="nav.main" aria-label="Main navigation"><a class="active" href="#observatory" data-i18n="nav.observatory">Observatory</a><a href="#collection" data-i18n="nav.collection">Star Map</a><button class="nav-button" id="rules-button" data-i18n="nav.guide">Guide ↗</button></nav>
+    <div class="header-actions"><span class="live-dot" data-i18n="live">Local observatory</span><button id="lang-button" class="lang-button" data-i18n="lang.toggle" data-i18n-aria="lang.label" data-i18n-title="lang.label" aria-label="Switch language to Chinese" title="Switch language to Chinese" lang="zh-CN">中文</button><button id="sound-button" class="icon-button" aria-label="Turn sound on" title="Turn sound on">♫<span class="sound-slash"></span></button></div>
   </header>
   <main>
     <section class="intro" id="observatory">
-      <div><p class="eyebrow"><span></span> DEEP SPACE OBSERVATORY · NO. 001</p><h1>把不可能，<em>收入你的收藏。</em></h1><p class="intro-copy">宇宙有无数种可能，而下一颗星，正在等你发现。</p></div>
-      <div class="intro-coordinate"><span>∞ POSSIBILITIES</span><strong>每一次相遇<br>都值得被记录</strong><span>EST. 2026 / DADAVINQI STUDIO</span></div>
+      <div><p class="eyebrow"><span></span> DEEP SPACE OBSERVATORY · NO. 001</p><h1 data-i18n-html="intro.title">Collect the <em>impossible.</em></h1><p class="intro-copy" data-i18n="intro.copy">The universe holds countless possibilities, and the next star is waiting for you.</p></div>
+      <div class="intro-coordinate"><span>∞ POSSIBILITIES</span><strong data-i18n-html="intro.tagline">Every encounter<br>deserves a record</strong><span>EST. 2026 / DADAVINQI STUDIO</span></div>
     </section>
-    <section class="stats-bar" aria-label="观测统计">
-      <div><span class="stat-icon">⌁</span><div><span class="small-label">累计观测</span><strong id="total-count">0</strong></div></div>
-      <div><span class="stat-icon">✧</span><div><span class="small-label">星图收集</span><strong><span id="discovered-count">0</span><small> / 15</small></strong></div></div>
-      <div><span class="stat-icon">◈</span><div><span class="small-label">星尘储备</span><strong id="dust-count">0</strong></div></div>
-      <div><span class="stat-icon">⤨</span><div><span class="small-label">幸运倍率</span><strong id="luck-count">1.0<small>×</small></strong></div></div>
+    <section class="stats-bar" data-i18n-aria="stats.label" aria-label="Observation stats">
+      <div><span class="stat-icon">⌁</span><div><span class="small-label" data-i18n="stats.total">Observations</span><strong id="total-count">0</strong></div></div>
+      <div><span class="stat-icon">✧</span><div><span class="small-label" data-i18n="stats.collected">Star map</span><strong><span id="discovered-count">0</span><small> / 15</small></strong></div></div>
+      <div><span class="stat-icon">◈</span><div><span class="small-label" data-i18n="stats.dust">Stardust</span><strong id="dust-count">0</strong></div></div>
+      <div><span class="stat-icon">⤨</span><div><span class="small-label" data-i18n="stats.luck">Luck multiplier</span><strong id="luck-count">1.0<small>×</small></strong></div></div>
     </section>
     <div class="observatory-layout">
       <aside class="left-rail">
-        <section class="panel signal-panel"><div class="panel-heading"><h2>宇宙气象</h2><span class="tiny-tag">LIVE</span></div><div class="weather-orbit" aria-hidden="true"><i></i><span>✦</span></div><h3>静谧星夜</h3><p>信号清晰，适合开始一场<br>漫无目的的星际旅行。</p><div class="weather-bottom"><span class="status-dot"></span>观测窗口持续开放</div></section>
-        <section class="panel history-panel"><div class="panel-heading"><h2>最近的相遇</h2><span class="muted">↙</span></div><ol id="history-list"><li class="history-empty">第一段故事，<br>从一次观测开始。</li></ol></section>
+        <section class="panel signal-panel"><div class="panel-heading"><h2 data-i18n="weather.title">Cosmic Weather</h2><span class="tiny-tag">LIVE</span></div><div class="weather-orbit" aria-hidden="true"><i></i><span>✦</span></div><h3 data-i18n="weather.name">Quiet Starry Night</h3><p data-i18n-html="weather.copy">Clear signals. A fine night<br>for an aimless voyage.</p><div class="weather-bottom"><span class="status-dot"></span><span data-i18n="weather.status">Observation window open</span></div></section>
+        <section class="panel history-panel"><div class="panel-heading"><h2 data-i18n="history.title">Recent Encounters</h2><span class="muted">↙</span></div><ol id="history-list"></ol></section>
       </aside>
-      <section class="draw-panel" aria-label="抽卡观测台">
-        <div class="draw-topline"><span>SECTOR 001 / 未知星域</span><span id="discovery-state"><i class="status-dot"></i> 等待观测</span></div>
-        <div class="card-stage" id="card-stage"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><span class="orbit-star star-one">✧</span><span class="orbit-star star-two">+</span><span class="orbit-star star-three">✦</span><div id="hero-card"></div></div>
-        <div class="result-message" id="result-message" role="status" aria-live="polite">轻触观测，发现你的第一颗星。</div>
-        <div class="pity-row"><span>稀有信号保底</span><span><strong id="pity-count">0</strong> / 30</span></div><div class="pity-track"><div id="pity-fill"></div></div>
-        <div class="draw-actions"><button id="draw-button" class="primary-button"><span>✧</span> 观测一次 <small>SPACE</small></button><button id="ten-button" class="secondary-button">连续观测 <strong>×10</strong></button></div>
-        <div class="draw-footer"><span>免费观测 · 无需消耗星尘</span><button id="auto-button" aria-pressed="false"><span class="toggle"><i></i></span>自动观测</button></div>
+      <section class="draw-panel" data-i18n-aria="draw.label" aria-label="Card observatory">
+        <div class="draw-topline"><span data-i18n="draw.sector">SECTOR 001 / UNKNOWN REGION</span><span id="discovery-state"><i class="status-dot"></i> Awaiting observation</span></div>
+        <div class="card-stage" id="card-stage"><canvas class="burst-canvas" id="burst-canvas" aria-hidden="true"></canvas><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><span class="orbit-star star-one">✧</span><span class="orbit-star star-two">+</span><span class="orbit-star star-three">✦</span><div id="hero-card"></div></div>
+        <div class="result-message" id="result-message" role="status" aria-live="polite">Tap observe to discover your first star.</div>
+        <div class="pity-row"><span data-i18n="pity.label">Rare signal guarantee</span><span><strong id="pity-count">0</strong> / 30</span></div><div class="pity-track"><div id="pity-fill"></div></div>
+        <div class="draw-actions"><button id="draw-button" class="primary-button"><span>✧</span> <span data-i18n="draw.single">Observe</span> <small>SPACE</small></button><button id="ten-button" class="secondary-button"><span data-i18n-html="draw.ten">Observe <strong>×10</strong></span> <small>ENTER</small></button></div>
+        <div class="draw-footer"><span data-i18n="draw.free">Free observations · no stardust needed</span><button id="auto-button" aria-pressed="false"><span class="toggle"><i></i></span><span id="auto-label">Auto observe</span></button></div>
       </section>
       <aside class="right-rail">
-        <section class="panel upgrade-panel"><div class="panel-heading"><h2>幸运调谐</h2><span class="tiny-tag" id="level-label">LV. 0</span></div><div class="upgrade-art" aria-hidden="true">◈<span>✧</span></div><h3>让奇迹，近一点。</h3><p>使用星尘升级观测仪，提升<br>稀有及以上信号的抽取权重。</p><div class="upgrade-value"><span id="current-luck">1.0×</span><span>→</span><strong id="next-luck">1.2×</strong></div><button id="upgrade-button" class="upgrade-button">调谐观测仪 <span>◈ <b id="upgrade-cost">40</b></span></button><p class="footnote" id="upgrade-note">重复天体会转化为额外星尘</p></section>
-        <section class="panel milestone-panel"><div class="panel-heading"><h2>探索里程碑</h2><span class="muted">✧</span></div><div id="milestones"></div></section>
-        <button class="odds-link" id="odds-button">每一种可能，都公开透明 <span>概率详情 ↗</span></button>
+        <section class="panel upgrade-panel"><div class="panel-heading"><h2 data-i18n="upgrade.title">Luck Tuning</h2><span class="tiny-tag" id="level-label">LV. 0</span></div><div class="upgrade-art" aria-hidden="true">◈<span>✧</span></div><h3 data-i18n="upgrade.heading">Bring miracles closer.</h3><p data-i18n-html="upgrade.copy">Spend stardust to tune the observatory and<br>raise Rare-or-higher draw weights.</p><div class="upgrade-value"><span id="current-luck">1.0×</span><span>→</span><strong id="next-luck">1.2×</strong></div><button id="upgrade-button" class="upgrade-button"><span data-i18n="upgrade.button">Tune observatory</span> <span>◈ <b id="upgrade-cost">40</b></span></button><p class="footnote" id="upgrade-note">Duplicates turn into extra stardust</p></section>
+        <section class="panel milestone-panel"><div class="panel-heading"><h2 data-i18n="achievements.title">Achievements</h2><span class="tiny-tag" id="achievement-count">0 / 7</span></div><div id="milestones"></div><button class="achievements-link" id="achievements-button" data-i18n="achievements.viewAll">View all achievements ↗</button></section>
+        <button class="odds-link" id="odds-button"><span data-i18n="odds.link">Every possibility, fully transparent</span> <span data-i18n="odds.linkAction">Live odds ↗</span></button>
       </aside>
     </div>
     <section class="collection-section" id="collection">
-      <div class="collection-heading"><div><p class="eyebrow">YOUR CELESTIAL COLLECTION</p><h2>一片，只属于你的星空<span id="collection-counter">0 / 15</span></h2></div><label class="filter-label">显示<select id="collection-filter"><option value="all">全部天体</option><option value="owned">已发现</option><option value="missing">未发现</option><option value="rare">稀有及以上</option></select></label></div>
+      <div class="collection-heading"><div><p class="eyebrow" data-i18n="collection.eyebrow">YOUR CELESTIAL COLLECTION</p><h2><span data-i18n="collection.title">A sky that belongs only to you</span><span id="collection-counter">0 / 15</span></h2></div><label class="filter-label"><span data-i18n="collection.show">Show</span><select id="collection-filter"><option value="all" data-i18n="filter.all">All celestials</option><option value="owned" data-i18n="filter.owned">Discovered</option><option value="missing" data-i18n="filter.missing">Undiscovered</option><option value="rare" data-i18n="filter.rare">Rare &amp; above</option></select></label></div>
       <div class="collection-grid" id="collection-grid"></div>
-      <p id="empty-collection" class="empty-collection" hidden>这里还没有天体。去观测台，接收下一束星光吧。</p>
+      <p id="empty-collection" class="empty-collection" data-i18n="collection.empty" hidden>No celestials here yet. Head to the observatory for the next beam of starlight.</p>
     </section>
   </main>
-  <footer><a class="footer-brand" href="#">✧ 星隙档案 <span>ASTRAL ARCHIVE</span></a><p>原创免费抽卡小游戏 · DadaVinqi Studio</p><span id="save-status">进度自动保存在此浏览器</span></footer>
-  <dialog id="info-dialog"><div class="dialog-heading"><span class="eyebrow">ASTRAL ARCHIVE</span><button id="close-dialog" class="icon-button" aria-label="关闭弹窗">×</button></div><div id="dialog-content"></div></dialog>
+  <footer><a class="footer-brand" href="#">✧ <span data-i18n="brand.name">Astral Archive</span> <span data-i18n="brand.sub">星隙档案</span></a><p data-i18n="footer.tagline">Original free card-collecting game · DadaVinqi Studio</p><span id="save-status">Progress auto-saves in this browser</span></footer>
+  <dialog id="info-dialog"><div class="dialog-heading"><span class="eyebrow">ASTRAL ARCHIVE</span><button id="close-dialog" class="icon-button" data-i18n-aria="dialog.close" aria-label="Close dialog">×</button></div><div id="dialog-content"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
